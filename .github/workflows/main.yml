@@ -19,10 +19,12 @@ jobs:
 
       - name: Download AndroidModLoader mod template
         run: |
-          wget -O ./AML_src.zip https://github.com
-          unzip -q ./AML_src.zip
-          rm -rf ./mod
-          mv ./AndroidModLoader-main/mod ./mod
+          if [ ! -f "./mod/amlmod.h" ]; then
+            wget -O ./AML_src.zip https://github.com
+            unzip -q ./AML_src.zip
+            rm -rf ./mod
+            mv ./AndroidModLoader-main/mod ./mod
+          fi
 
       - name: Force 64-bit (arm64-v8a) in Application.mk
         run: |
