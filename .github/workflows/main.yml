@@ -1,53 +1,48 @@
-name: AML Mod Compiler
+name: AML Mod Compiler 64-bit
 
 on:
+  workflow_dispatch:
   push:
     branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-    - name: Checkout repository...
-      uses: actions/checkout@v3
-      with:
-        submodules: recursive
-        
-    - name: Setup SSH keys...
-      uses: webfactory/ssh-agent@v0.8.0
-      with:
-        ssh-private-key: |
-          ${{ secrets.SSH }}
+      - name: Download AndroidModLoader mod template
+        run: |
+          wget -O ./AML_src.zip https://github.com
+          unzip -q ./AML_src.zip
+          rm -rf ./mod
+          mv ./AndroidModLoader-main/mod ./mod
 
-    - name: Download AndroidModLoader`s mod template...
-      uses: wei/wget@v1
-      with:
-        args: -O ./AML_src.zip https://github.com/RusJJ/AndroidModLoader/archive/refs/heads/main.zip
+      - name: Force 64-bit (arm64-v8a) in Application.mk
+        run: |
+          if [ -f Application.mk ]; then
+            sed -i 's/APP_ABI.*/APP_ABI := arm64-v8a/g' Application.mk
+          else
+            echo "APP_ABI := arm64-v8a" > Application.mk
+          fi
 
-    - name: Install AndroidModLoader`s mod template...
-      run: |
-        unzip ./AML_src.zip
-        mv ./AndroidModLoader-main/mod ./mod
-          
-    - name: Get GTA:SA structures file (private)...
-      run: |
-        git clone ssh://git@github.com/RusJJ/GTASAAndroid_Structs.git ./structs
-        mv ./structs/* ./
+      - name: Build the code with NDK
+        run: |
+          $ANDROID_NDK_LATEST_HOME/ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk NDK_DEBUG=0 -j$(nproc)
 
-    - name: Install Android NDK (r25c)...
-      uses: nttld/setup-ndk@v1.2.0
-      with:
-        ndk-version: r25c
-        local-cache: true
+      - name: Rename to LibGPS64.so
+        run: |
+          mv libs/arm64-v8a/*.so libs/arm64-v8a/LibGPS64.so
 
-    - name: Build the code...
-      run: ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk NDK_DEBUG=0 -j12
-
-    - name: Upload the mod!
-      uses: actions/upload-artifact@v3
-      with:
-        name: compiled-mod.zip
-        path: ./libs
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-arm64-${{ github.run_number }}
+          name: GTASA GPS 64-bit (Build ${{ github.run_number }})
+          files: libs/arm64-v8a/LibGPS64.so
