@@ -1,9 +1,9 @@
 name: AML Mod Compiler 64-bit
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
-  push:
-    branches: [ "main" ]
 
 permissions:
   contents: write
@@ -40,9 +40,8 @@ jobs:
         run: |
           mv libs/arm64-v8a/*.so libs/arm64-v8a/LibGPS64.so
 
-      - name: Publish to GitHub Releases
+      - name: Attach LibGPS64.so to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-arm64-${{ github.run_number }}
-          name: GTASA GPS 64-bit (Build ${{ github.run_number }})
+          tag_name: ${{ github.ref_name }}
           files: libs/arm64-v8a/LibGPS64.so
