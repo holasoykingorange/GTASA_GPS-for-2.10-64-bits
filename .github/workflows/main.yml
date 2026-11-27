@@ -30,6 +30,27 @@ jobs:
             rm -rf ./AndroidModLoader-main ./AML_src.zip
           fi
 
+      - name: Check GTA SA structures access secret
+        env:
+          STRUCTURES_SSH_KEY: ${{ secrets.SSH }}
+        run: |
+          if [ -z "$STRUCTURES_SSH_KEY" ]; then
+            echo "::error::Configure the SSH repository secret with read access to RusJJ/GTASAAndroid_Structs."
+            exit 1
+          fi
+
+      - name: Set up SSH key for GTA SA structures
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH }}
+
+      - name: Download GTA SA 2.10 structures
+        run: |
+          git clone --depth 1 ssh://git@github.com/RusJJ/GTASAAndroid_Structs.git ./structs
+          mv ./structs/* ./
+          rm -rf ./structs
+          test -f ./GTASA_STRUCTS_210.h
+
       - name: Force 64-bit (arm64-v8a) in Application.mk
         run: |
           if [ -f Application.mk ]; then
